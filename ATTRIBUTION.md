@@ -10,3 +10,5 @@
 | 8563-after.png | WordCraft contributors | Original Insert Date and Time with the language picker open rendered with WordCraft at 6ab33630a | MIT OR Apache-2.0 |
 | 8841-before.png | WordCraft contributors | Original Print page before and after entering a page range rendered with WordCraft at e780f8d07 | MIT OR Apache-2.0 |
 | 8841-after.png | WordCraft contributors | Original Print page before and after entering a page range rendered with WordCraft at 04d67dd98 | MIT OR Apache-2.0 |
+| 8501-before.png | WordCraft contributors | Original font size comparison rendered with WordCraft at e780f8d07 | MIT OR Apache-2.0 |
+| 8501-after.png | WordCraft contributors | Original font size comparison rendered with WordCraft at c4f8ce6f5 | MIT OR Apache-2.0 |
