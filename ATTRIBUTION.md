@@ -6,3 +6,5 @@
 | 8506-after.png | WordCraft contributors | Original chart labels rendered with WordCraft at f7932bedb | MIT OR Apache-2.0 |
 | 8395-before.png | WordCraft contributors | Original two-page table layout rendered with WordCraft at 56d7f3a09 | MIT OR Apache-2.0 |
 | 8395-after.png | WordCraft contributors | Original two-page table layout rendered with WordCraft at 9721b18ad | MIT OR Apache-2.0 |
+| 8563-before.png | WordCraft contributors | Original Insert Date and Time with the language picker open rendered with WordCraft at e780f8d07 | MIT OR Apache-2.0 |
+| 8563-after.png | WordCraft contributors | Original Insert Date and Time with the language picker open rendered with WordCraft at 6ab33630a | MIT OR Apache-2.0 |
