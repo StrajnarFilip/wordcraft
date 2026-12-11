@@ -8,3 +8,5 @@
 | 8395-after.png | WordCraft contributors | Original two-page table layout rendered with WordCraft at 9721b18ad | MIT OR Apache-2.0 |
 | 8563-before.png | WordCraft contributors | Original Insert Date and Time with the language picker open rendered with WordCraft at e780f8d07 | MIT OR Apache-2.0 |
 | 8563-after.png | WordCraft contributors | Original Insert Date and Time with the language picker open rendered with WordCraft at 6ab33630a | MIT OR Apache-2.0 |
+| 8841-before.png | WordCraft contributors | Original Print page before and after entering a page range rendered with WordCraft at e780f8d07 | MIT OR Apache-2.0 |
+| 8841-after.png | WordCraft contributors | Original Print page before and after entering a page range rendered with WordCraft at 04d67dd98 | MIT OR Apache-2.0 |
