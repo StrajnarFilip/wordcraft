@@ -4,3 +4,5 @@
 |---|---|---|---|
 | 8506-before.png | WordCraft contributors | Original chart labels rendered with WordCraft at 56d7f3a09 | MIT OR Apache-2.0 |
 | 8506-after.png | WordCraft contributors | Original chart labels rendered with WordCraft at f7932bedb | MIT OR Apache-2.0 |
+| 8395-before.png | WordCraft contributors | Original two-page table layout rendered with WordCraft at 56d7f3a09 | MIT OR Apache-2.0 |
+| 8395-after.png | WordCraft contributors | Original two-page table layout rendered with WordCraft at 9721b18ad | MIT OR Apache-2.0 |
