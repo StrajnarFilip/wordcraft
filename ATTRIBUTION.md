@@ -12,3 +12,5 @@
 | 8841-after.png | WordCraft contributors | Original Print page before and after entering a page range rendered with WordCraft at 04d67dd98 | MIT OR Apache-2.0 |
 | 8501-before.png | WordCraft contributors | Original font size comparison rendered with WordCraft at e780f8d07 | MIT OR Apache-2.0 |
 | 8501-after.png | WordCraft contributors | Original font size comparison rendered with WordCraft at c4f8ce6f5 | MIT OR Apache-2.0 |
+| 10635-before.png | WordCraft contributors | Original Read Aloud player after dragging the speed slider rendered with WordCraft at f2a949da4 | MIT OR Apache-2.0 |
+| 10635-after.png | WordCraft contributors | Original Read Aloud player after dragging the speed slider rendered with WordCraft at 0144df198 | MIT OR Apache-2.0 |
