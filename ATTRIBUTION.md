@@ -16,3 +16,5 @@
 | 10635-after.png | WordCraft contributors | Original Read Aloud player after dragging the speed slider rendered with WordCraft at 0144df198 | MIT OR Apache-2.0 |
 | 8206-before.png | WordCraft contributors | Original Proofing options with a synthetic custom dictionary rendered with WordCraft at 286aa1442 | MIT OR Apache-2.0 |
 | 8206-after.png | WordCraft contributors | Original Proofing options with a synthetic custom dictionary rendered with WordCraft at 727b4ce9e | MIT OR Apache-2.0 |
+| 10591-before.png | WordCraft contributors | Original floating formatting toolbar and selected delivery schedule rendered with WordCraft at 286aa1442 | MIT OR Apache-2.0 |
+| 10591-after.png | WordCraft contributors | Original floating formatting toolbar and selected delivery schedule rendered with WordCraft at b9c06f721 | MIT OR Apache-2.0 |
