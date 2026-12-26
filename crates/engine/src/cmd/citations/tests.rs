@@ -208,14 +208,17 @@ fn caption_number_only_keeps_the_chapter_across_an_earlier_reference_boundary() 
     s.run("references.caption", &json!({"label": "Figure", "chapter": 1, "separator": ":", "text": "Sketch"})).unwrap();
     s.run("caret.docEnd", &json!({})).unwrap();
     let mut params = json!({"to": "figure", "target": "Figure 1", "show": "number"});
-    s.run("insert.crossReference", &params).unwrap();
+    let label = s.run("insert.crossReference", &params).unwrap();
     s.run("text.insert", &json!({"text": " / "})).unwrap();
     params["show"] = json!("numberOnly");
     let inserted = s.run("insert.crossReference", &params).unwrap();
-    assert!(inserted["inserted"].as_str().unwrap().contains(':'));
+    let number = inserted["inserted"].as_str().unwrap();
+    assert!(number.contains(':'));
+    assert_eq!(label["inserted"], format!("Figure {number}"));
     s.run("references.updateFields", &json!({})).unwrap();
     let text = s.doc.plain_text(StoryRef::Body);
     assert!(text.ends_with(inserted["inserted"].as_str().unwrap()), "{text}");
+    assert!(text.ends_with(&format!("Figure {number} / {number}")), "{text}");
     let (name, _) = s.doc.bookmarks().into_iter().next().unwrap();
     assert!(s.run("insert.crossReference", &json!({"to": "bookmark", "target": name, "show": "numberOnly"})).is_err());
 }
@@ -1119,4 +1122,30 @@ fn update_fields_keeps_a_table_of_figures_pages_beside_a_table_of_contents() {
     }
     s.run("references.updateFields", &json!({"all": true})).unwrap();
     assert_eq!(list_entries(&s), inserted);
+}
+
+#[test]
+fn caption_number_only_skips_hidden_sequences_and_keeps_a_commented_chapter_separator() {
+    let mut s = Session::new(Document::from_text("See "));
+    let plain = CharProps::default();
+    let mut caption = Paragraph::new().styled("Caption");
+    let field = |instr: &str, result: &str| InlineObject::Field {
+        instr: instr.into(),
+        result: result.into(),
+        locked: false,
+        dirty: false,
+        code: false,
+        form: String::new(),
+    };
+    caption.insert_text(0, "Figure ", &plain).unwrap();
+    caption.insert_object(caption.len(), field("SEQ Figure \\h", ""), &plain).unwrap();
+    caption.insert_object(caption.len(), field("STYLEREF 1 \\s", "4"), &plain).unwrap();
+    caption.insert_text(caption.len(), "\u{2011}", &plain).unwrap();
+    caption.insert_object(caption.len(), InlineObject::CommentStart { id: 1 }, &plain).unwrap();
+    caption.insert_object(caption.len(), field("SEQ Figure", "7"), &plain).unwrap();
+    caption.insert_object(caption.len(), InlineObject::CommentEnd { id: 1 }, &plain).unwrap();
+    s.doc.insert_block(StoryRef::Body, &Path::top(0), Block::Para(caption)).unwrap();
+    s.run("caret.docEnd", &json!({})).unwrap();
+    let params = json!({"to":"figure","target":"Figure","show":"numberOnly"});
+    assert_eq!(s.run("insert.crossReference", &params).unwrap()["inserted"], "4\u{2011}7");
 }

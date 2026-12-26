@@ -16,7 +16,16 @@ pub(super) fn cross_ref(s: &mut Session, v: &Value) -> CmdResult {
         // The page the target's text starts on (after its leading page breaks), as its footer
         // shows it.
         "page" => page_label(s, &Pos { off: leading_breaks(&s.doc, &pos), ..pos.clone() }),
-        "number" => text.split(':').next().unwrap_or(&text).trim().to_string(),
+        "number" => {
+            if to != "bookmark"
+                && let Ok((_, end)) = caption_number(&s.doc, &pos)
+            {
+                let start = leading_breaks(&s.doc, &pos);
+                s.doc.copy_range(&Pos { off: start, ..pos.clone() }, &Pos { off: end, ..pos.clone() }).plain_text().trim().to_owned()
+            } else {
+                text.split(':').next().unwrap_or(&text).trim().to_string()
+            }
+        }
         "numberOnly" => {
             if to == "bookmark" {
                 return Err(CmdError::Params("a number-only reference needs a caption target, not a named bookmark".into()));
@@ -185,21 +194,26 @@ pub(crate) fn leading_breaks(doc: &Document, pos: &Pos) -> usize {
 fn caption_number(doc: &Document, pos: &Pos) -> Result<(usize, usize), CmdError> {
     let mut chapter = None;
     if let Some(para) = doc.para(pos.story, &pos.path).filter(|p| is_caption(doc, p)) {
+        let mut deleted = para.deleted_ranges().into_iter().peekable();
         for (off, object) in para.objects_with_offsets() {
             let InlineObject::Field { instr, .. } = object else { continue };
-            match wordcraft_layout::fields::field_name(instr).as_str() {
+            while deleted.next_if(|range| range.end <= off).is_some() {}
+            if deleted.peek().is_some_and(|range| range.contains(&off)) {
+                continue;
+            }
+            let field = super::FieldCode::parse(instr);
+            match field.name.as_str() {
+                "SEQ" if field.has('h') => continue,
                 "STYLEREF" => chapter = Some(off),
                 "SEQ" => {
                     let start = chapter
                         .filter(|start| {
                             let gap = start + MARK..off;
-                            if para.objects_with_offsets().any(|(i, obj)| {
-                                gap.contains(&i) && !matches!(obj, InlineObject::BookmarkStart { .. } | InlineObject::BookmarkEnd { .. })
-                            }) {
+                            if para.objects_with_offsets().any(|(i, obj)| gap.contains(&i) && !obj.is_marker()) {
                                 return false;
                             }
                             let between = para.text.get(gap).unwrap_or_default().replace(wordcraft_doc::para::OBJ, "");
-                            CHAPTER_SEPARATORS.contains(&between.trim())
+                            between.trim() == "\u{2011}" || CHAPTER_SEPARATORS.contains(&between.trim())
                         })
                         .unwrap_or(off);
                     return Ok((start, off + MARK));
@@ -233,10 +247,14 @@ fn ref_bookmark(s: &mut Session, pos: &Pos, show: &str, mut at: Pos) -> Result<(
         }
         (start, end)
     } else {
-        let end = if show == "number" { para.text.find(':').unwrap_or(para.len()) } else { para.len() };
+        let end = if show == "number" {
+            caption_number(&s.doc, pos).map_or_else(|_| para.text.find(':').unwrap_or(para.len()), |(_, end)| end)
+        } else {
+            para.len()
+        };
         // The bookmark starts after leading page breaks so PAGEREF reads the page the text is on.
         let start = leading_breaks(&s.doc, pos).min(end);
-        if let Some(name) = paragraph_bookmark(para, start, show == "number") {
+        if let Some(name) = paragraph_bookmark(para, start, end) {
             return Ok((name.to_owned(), at));
         }
         (start, end)
@@ -257,20 +275,16 @@ fn ref_bookmark(s: &mut Session, pos: &Pos, show: &str, mut at: Pos) -> Result<(
     Ok((name, at))
 }
 
-fn paragraph_bookmark(para: &Paragraph, start: usize, label_and_number: bool) -> Option<&str> {
+fn paragraph_bookmark(para: &Paragraph, start: usize, end: usize) -> Option<&str> {
     // Reuse one that starts there or at the paragraph's start (before the breaks): the field's
     // result still reads the page the text is on.
     for from in [start, 0] {
         if let Some(InlineObject::BookmarkStart { name }) = para.object_at(from)
             && name.starts_with("_Ref")
         {
-            // Reuse it when it covers the same extent: up to the colon, or the whole paragraph.
+            // Match the chosen endpoint, not an earlier colon in a chapter prefix.
             let same = para.objects_with_offsets().any(|(o, object)| {
-                matches!(object, InlineObject::BookmarkEnd { name: n } if n == name)
-                    && para
-                        .text
-                        .get(o.saturating_add(MARK)..)
-                        .is_some_and(|rest| if label_and_number { rest.starts_with(':') } else { rest.is_empty() })
+                matches!(object, InlineObject::BookmarkEnd { name: n } if n == name) && (o == end || o.saturating_add(MARK) == end)
             });
             if same {
                 return Some(name);
