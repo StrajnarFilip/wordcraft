@@ -931,6 +931,7 @@ impl WordApp {
                 }
                 json!({"pending": "contextMenu"})
             }
+            "ui.formatShapeOptions" => return Some(crate::format_shape::open_options(self, s("section"))),
             "ui.paneDock" => return Some(panes::dock_command(self, p)),
             "ui.collapseRibbon" => {
                 self.ui.ribbon_collapsed = !self.ui.ribbon_collapsed;
@@ -1479,6 +1480,7 @@ impl WordApp {
     }
 
     fn clear_command_targets(&mut self, id: &str) {
+        self.canvas.pending_shape_focus = None;
         // A pending Change Picture only survives until the next action (#147).
         if !matches!(id, "ui.changePicture" | "picture.change" | "insert.picture") {
             self.change_picture_target = None;
