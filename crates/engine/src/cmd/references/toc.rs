@@ -97,7 +97,44 @@ pub(crate) fn headings(s: &Session) -> Vec<(usize, u8, String, usize)> {
 
 /// The heading level (1–9) of a built-in heading style.
 pub(super) fn heading_style_level(p: &Paragraph) -> Option<u8> {
-    p.props.style.as_deref()?.strip_prefix("Heading")?.trim().parse::<u8>().ok().filter(|l| (1..=9).contains(l))
+    heading_id_level(p.props.style.as_deref()?)
+}
+
+fn heading_id_level(id: &str) -> Option<u8> {
+    id.strip_prefix("Heading")?.trim().parse::<u8>().ok().filter(|l| (1..=9).contains(l))
+}
+
+/// A run-in heading is the leading text in the character half of a linked heading
+/// style. Skip deleted text and empty marks (including the TOC's own bookmark).
+fn run_in_heading(s: &Session, p: &Paragraph) -> Option<(u8, String)> {
+    use wordcraft_doc::styles::StyleKind;
+
+    let mut objects = p.objects.iter();
+    let mut heading = None;
+    let mut text = String::new();
+    for (range, props) in p.run_ranges() {
+        for c in p.text.get(range)?.chars() {
+            let mut buf = [0; 4];
+            let part = if c == OBJ { objects.next()?.plain_text() } else { c.encode_utf8(&mut buf) };
+            if props.del.is_some() || part.is_empty() || (heading.is_none() && part.trim().is_empty()) {
+                continue;
+            }
+            if let Some((id, level)) = heading {
+                if props.style.as_deref() != Some(id) {
+                    return Some((level, text));
+                }
+            } else {
+                let style = s.doc.styles.get(props.style.as_deref()?)?;
+                let linked = s.doc.styles.get(style.linked.as_deref()?)?;
+                if style.kind != StyleKind::Character || linked.kind != StyleKind::Paragraph {
+                    return None;
+                }
+                heading = Some((style.id.as_str(), heading_id_level(&linked.id)?));
+            }
+            text.push_str(part);
+        }
+    }
+    heading.map(|(_, level)| (level, text))
 }
 
 /// The entries a TOC field collects from the body, in document order: built-in heading styles
@@ -192,16 +229,16 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
         // `Some(9)` direct outline level is body text: "Do Not Show in Table of Contents".
         let by_outline = f.has('u').then_some(p.props.outline_level).flatten().filter(|l| *l < 9).map(|l| l + 1).filter(|l| *l <= max);
         let hidden = f.has('u') && p.props.outline_level == Some(9);
-        let by_heading = o.and_then(|(a, b)| {
-            let l = heading_style_level(p).or_else(|| {
+        let heading = o.and_then(|_| {
+            heading_style_level(p).or_else(|| {
                 s.doc
                     .styles
                     .resolve_para(&wordcraft_doc::ParaProps { style: p.props.style.clone(), ..Default::default() })
                     .outline_level
                     .map(|l| l + 1)
-            })?;
-            (a..=b).contains(&l).then_some(l)
+            })
         });
+        let by_heading = heading.filter(|l| o.is_some_and(|(a, b)| (a..=b).contains(l)));
         if let Some(l) = by_style.or(by_outline).or(if hidden { None } else { by_heading }) {
             // The heading without its tracked-deleted text (#4535).
             if joins {
@@ -211,6 +248,14 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
             } else if let Some(text) = entry_text(number, &p.final_text()) {
                 v.push(TocEntry { path: path.clone(), level: l - 1, text, lead });
             }
+        } else if !hidden
+            && heading.is_none()
+            && let Some((a, b)) = o
+            && let Some((l, title)) = run_in_heading(s, p)
+            && (a..=b).contains(&l)
+            && let Some(text) = entry_text(number, &title)
+        {
+            v.push(TocEntry { path: path.clone(), level: l - 1, text, lead });
         }
         tc_entries(p, &path, tc.as_deref(), tc_levels, &mut v);
     }
