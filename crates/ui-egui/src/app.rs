@@ -402,9 +402,8 @@ impl WordApp {
         self.drain_inbox();
         crate::keys::tick_paste_wait(self, ctx);
         self.paste_arrived(ctx);
-        // Focus hides the title bar's search box: a search left open there has no box to show it, and would keep
-        // Escape from leaving Focus (#5398).
-        if self.chrome.search && matches!(crate::chrome::Screen::of(&self.session.view), crate::chrome::Screen::Focus) {
+        // A hidden search box must not keep Escape from leaving Focus (#5398).
+        if self.chrome.search && !chrome::search::field_visible(self) {
             self.chrome.search = false;
         }
         self.pump_close_prompt();
