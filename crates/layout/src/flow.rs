@@ -1833,6 +1833,7 @@ fn para_ahead_or_lay(ctx: &mut Ctx, p: &Paragraph, width: f32, label: Option<(St
         Some(pl) => pl,
         None => {
             let env = para::ParaEnv {
+                hyphenation: ctx.hyphenation,
                 doc: ctx.doc,
                 width,
                 label,
