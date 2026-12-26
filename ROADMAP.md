@@ -167,6 +167,8 @@ Headless MCP now uses the same region resolver as other CLI commands. Its initia
 
 ## Progress log
 
+- 2026-12-16: The quick start now explains how to locate Cargo when PowerShell cannot find it and where to download WordCraft without building it (#4280).
+
 - 2026-11-17: Layout: keep with next no longer moves a paragraph holding a page or column break to the next page, which left that page empty; a Google Docs export (page breaks in Heading 1 paragraphs) now paginates as in Word (#6919). Readiness unchanged.
 
 - 2026-11-16: Tables: a repeated header row is no longer left alone at the foot of a page when every row has keep with next and can't split (#6870, follow-up to #1704). The first row fitted under the header there, then moved on with the rows kept to it, leaving the header behind; now the whole table starts on the next page. Readiness unchanged.

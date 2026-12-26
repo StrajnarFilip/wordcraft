@@ -148,7 +148,8 @@ window. If you get the same error, run `Test-Path "$env:USERPROFILE\.cargo\bin\c
 - **True** — Cargo is installed at the default location. Search Windows for “environment
   variables” and edit your user `Path`. If `%USERPROFILE%\.cargo\bin` is missing, add it
   as a new entry, keeping the existing entries.
-- **False** — If you chose a custom `CARGO_HOME`, check its `bin` folder instead.
+- **False** — If you set `CARGO_HOME`, run `Test-Path "$env:CARGO_HOME\bin\cargo.exe"`.
+  If it returns `True`, add that `bin` folder to your user `Path`, keeping the existing entries.
   If Cargo is missing, [install Rust with rustup](https://rust-lang.org/tools/install/)
   and follow any prompts for the C++ build tools.
 
