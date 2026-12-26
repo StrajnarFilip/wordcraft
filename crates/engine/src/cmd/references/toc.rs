@@ -105,36 +105,56 @@ fn heading_id_level(id: &str) -> Option<u8> {
 }
 
 /// A run-in heading is the leading text in the character half of a linked heading
-/// style. Skip deleted text and empty marks (including the TOC's own bookmark).
-fn run_in_heading(s: &Session, p: &Paragraph) -> Option<(u8, String)> {
+/// style. Skip deleted text and empty marks (including the TOC's own bookmark). It is collected
+/// paragraph by paragraph: paragraphs joined by a tracked-deleted paragraph mark read as one once
+/// accepted, so a span that runs to the end of one continues into the next.
+#[derive(Default)]
+struct RunIn {
+    /// The character style of the span and the level of the heading style it links to.
+    heading: Option<(String, u8)>,
+    text: String,
+    /// The span ended, or no span can start: the paragraphs after add nothing.
+    done: bool,
+}
+
+/// Adds to `scan` what `p` holds of the span: the text from where the span starts (or goes on)
+/// to its first character-style change.
+fn scan_run_in(s: &Session, p: &Paragraph, scan: &mut RunIn) {
     use wordcraft_doc::styles::StyleKind;
 
+    scan.done = true;
     let mut objects = p.objects.iter();
-    let mut heading = None;
-    let mut text = String::new();
     for (range, props) in p.run_ranges() {
-        for c in p.text.get(range)?.chars() {
+        let Some(chars) = p.text.get(range) else { return };
+        for c in chars.chars() {
             let mut buf = [0; 4];
-            let part = if c == OBJ { objects.next()?.plain_text() } else { c.encode_utf8(&mut buf) };
-            if props.del.is_some() || part.is_empty() || (heading.is_none() && part.trim().is_empty()) {
+            let part = if c == OBJ {
+                let Some(o) = objects.next() else { return };
+                o.plain_text()
+            } else {
+                c.encode_utf8(&mut buf)
+            };
+            if props.del.is_some() || part.is_empty() || (scan.heading.is_none() && part.trim().is_empty()) {
                 continue;
             }
-            if let Some((id, level)) = heading {
-                if props.style.as_deref() != Some(id) {
-                    return Some((level, text));
+            if let Some((id, _)) = &scan.heading {
+                if props.style.as_deref() != Some(id.as_str()) {
+                    return;
                 }
             } else {
-                let style = s.doc.styles.get(props.style.as_deref()?)?;
-                let linked = s.doc.styles.get(style.linked.as_deref()?)?;
+                let Some(style) = props.style.as_deref().and_then(|id| s.doc.styles.get(id)) else { return };
+                let Some(linked) = style.linked.as_deref().and_then(|id| s.doc.styles.get(id)) else { return };
                 if style.kind != StyleKind::Character || linked.kind != StyleKind::Paragraph {
-                    return None;
+                    return;
                 }
-                heading = Some((style.id.as_str(), heading_id_level(&linked.id)?));
+                let Some(level) = heading_id_level(&linked.id) else { return };
+                scan.heading = Some((style.id.clone(), level));
             }
-            text.push_str(part);
+            scan.text.push_str(part);
         }
     }
-    heading.map(|(_, level)| (level, text))
+    // The span, if any, reaches the end of the paragraph.
+    scan.done = false;
 }
 
 /// The entries a TOC field collects from the body, in document order: built-in heading styles
@@ -164,6 +184,8 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
     // in, and the result keeps its properties. Before a table nothing can join.
     // The entry the paragraphs being joined add their text to: its index in `v`, number and text.
     let mut joined: Option<(usize, Option<String>, String)> = None;
+    // The same for a run-in heading: its entry's index in `v`, number, span so far and levels.
+    let mut joined_run_in: Option<(usize, Option<String>, RunIn, (u8, u8))> = None;
     let mut joining = false;
     for path in s.doc.para_paths(StoryRef::Body) {
         if std::mem::take(&mut section_ended) {
@@ -180,10 +202,30 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
             if let Some((_, _, text)) = joined.as_mut() {
                 text.push_str(&p.final_text());
             }
+            if let Some((_, _, scan, _)) = joined_run_in.as_mut()
+                && !scan.done
+            {
+                scan_run_in(s, p, scan);
+            }
             if !joins && let Some((at, number, text)) = joined.take() {
                 match entry_text(number, &text) {
                     Some(text) => {
                         if let Some(e) = v.get_mut(at) {
+                            e.text = text;
+                        }
+                    }
+                    None if at < v.len() => {
+                        v.remove(at);
+                    }
+                    None => {}
+                }
+            }
+            if !joins && let Some((at, number, scan, (a, b))) = joined_run_in.take() {
+                let entry = scan.heading.and_then(|(_, l)| Some((l, entry_text(number, &scan.text)?))).filter(|(l, _)| (a..=b).contains(l));
+                match entry {
+                    Some((l, text)) => {
+                        if let Some(e) = v.get_mut(at) {
+                            e.level = l - 1;
                             e.text = text;
                         }
                     }
@@ -251,11 +293,21 @@ fn toc_entries(s: &Session, f: &FieldCode) -> Vec<TocEntry> {
         } else if !hidden
             && heading.is_none()
             && let Some((a, b)) = o
-            && let Some((l, title)) = run_in_heading(s, p)
-            && (a..=b).contains(&l)
-            && let Some(text) = entry_text(number, &title)
         {
-            v.push(TocEntry { path: path.clone(), level: l - 1, text, lead });
+            // The entry's page is where the span's text lands: past the bookmarks and page breaks before it.
+            let lead = crate::cmd::citations::leading_breaks(&s.doc, &Pos { story: StoryRef::Body, path: path.clone(), off: 0 });
+            let mut scan = RunIn::default();
+            scan_run_in(s, p, &mut scan);
+            if joins && !scan.done {
+                // The span may go on in the paragraphs this one takes in; it keeps this place.
+                joined_run_in = Some((v.len(), number, scan, (a, b)));
+                v.push(TocEntry { path: path.clone(), level: 0, text: String::new(), lead });
+            } else if let Some((_, l)) = scan.heading
+                && (a..=b).contains(&l)
+                && let Some(text) = entry_text(number, &scan.text)
+            {
+                v.push(TocEntry { path: path.clone(), level: l - 1, text, lead });
+            }
         }
         tc_entries(p, &path, tc.as_deref(), tc_levels, &mut v);
     }
