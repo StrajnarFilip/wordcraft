@@ -42,10 +42,16 @@ a path prefix, the domain's root `robots.txt` remains the crawler policy for tha
   COEP `require-corp`, also send `Cross-Origin-Resource-Policy: same-origin` (or `cross-origin`
   when the files live on a CDN) on the app's files.
 
-nginx example:
+On Apache, add `ErrorDocument 404 /wordcraft/404.html` to the supplied `.htaccess`
+when serving the app under `/wordcraft/`. For a site at the domain root, use
+`ErrorDocument 404 /404.html`. The path must start with a slash so Apache serves
+the local page with the original 404 status.
+
+The nginx example below serves the same page. Adjust both paths if you mount the app elsewhere.
 
 ```nginx
 location /wordcraft/ {
+    error_page 404 /wordcraft/404.html;
     types { application/wasm wasm; text/javascript js; text/html html; }
     gzip on;
     gzip_types application/wasm text/javascript text/html;
