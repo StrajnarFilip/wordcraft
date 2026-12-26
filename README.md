@@ -143,12 +143,12 @@ cargo run --release -p wordcraft -- report.docx     # open a document
 **If PowerShell can't find `cargo` on Windows** (`CommandNotFoundException`), the build
 hasn't started. To run WordCraft without compiling it, use the [Windows installer or
 portable ZIP](#windows). To build from source, try `cargo --version` in a new PowerShell
-window. If you get the same error, run `Test-Path "$env:USERPROFILE\.cargo\bin\cargo.exe"`.
+window. If you get the same error, run `Test-Path -LiteralPath "$env:USERPROFILE\.cargo\bin\cargo.exe"`.
 
 - **True** — Cargo is installed at the default location. Search Windows for “environment
   variables” and edit your user `Path`. If `%USERPROFILE%\.cargo\bin` is missing, add it
   as a new entry, keeping the existing entries.
-- **False** — If you set `CARGO_HOME`, run `Test-Path "$env:CARGO_HOME\bin\cargo.exe"`.
+- **False** — If you set `CARGO_HOME`, run `Test-Path -LiteralPath "$env:CARGO_HOME\bin\cargo.exe"`.
   If it returns `True`, add that `bin` folder to your user `Path`, keeping the existing entries.
   If Cargo is missing, [install Rust with rustup](https://rust-lang.org/tools/install/)
   and follow any prompts for the C++ build tools.
