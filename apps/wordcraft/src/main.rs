@@ -846,6 +846,11 @@ fn main() -> eframe::Result {
     // the GPU that drives the screen (#603, #2652, #5199).
     if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
         craft::gpu::configure(setup);
+        // On hybrid Windows laptops eframe's high-performance default can wake the
+        // discrete GPU. Leave the choice to Windows unless the user asked otherwise.
+        if cfg!(windows) {
+            setup.power_preference = eframe::wgpu::PowerPreference::from_env().unwrap_or_default();
+        }
         gpu_limits::keep_within_adapter(setup);
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         gpu_memory::configure_memory_hints(setup);
