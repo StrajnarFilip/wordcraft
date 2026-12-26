@@ -107,6 +107,9 @@ pub struct Session {
     pub goal_x: Option<f32>,
     /// Page the caret was last on (headers/footers repeat on many pages).
     pub page_hint: usize,
+    /// Window height in document points during a UI command, including macro replay.
+    /// This transient measurement stays out of recorded command parameters.
+    pub viewport_height: Option<f32>,
     pub registry: Arc<Registry>,
     /// Author name for comments and tracked changes.
     pub author: String,

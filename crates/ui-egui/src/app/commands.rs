@@ -101,14 +101,6 @@ impl WordApp {
             return self.begin_closing(CloseScope::Close, vec![self.session.document_id()], id.to_string(), params);
         }
         let mut params = params;
-        // The engine works in document points. Measure the viewport inside the rulers using
-        // the scale of the page as drawn, including fit modes.
-        if matches!(id, "caret.pageUp" | "caret.pageDown")
-            && let Some(map) = params.as_object_mut()
-            && let Some(height) = self.canvas.viewport_height()
-        {
-            map.entry("viewportHeight").or_insert_with(|| json!(height));
-        }
         // All ordinary Paste controls use the same system clipboard formats.
         let bitmap_if_empty = match system_clipboard::fill(self, id, &mut params) {
             system_clipboard::PasteFill::Continue => false,
@@ -118,7 +110,11 @@ impl WordApp {
         let empty_comment = id == "review.newComment" && params.get("text").and_then(Value::as_str).is_none_or(|t| t.trim().is_empty());
         let applied = applied_font(id, &params);
         let previous = std::mem::replace(&mut self.user_origin, true);
+        // A recorded Page Down must use the viewport where it plays back.
+        let height = self.canvas.viewport_height().map(|height| height as f32);
+        let previous_height = std::mem::replace(&mut self.session.viewport_height, height);
         let r = if bitmap_if_empty { self.execute_command(id, params, true) } else { self.execute_user(id, params) };
+        self.session.viewport_height = previous_height;
         self.user_origin = previous;
         if empty_comment
             && let Ok(v) = &r

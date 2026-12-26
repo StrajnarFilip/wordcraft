@@ -102,6 +102,7 @@ impl Session {
             find,
             goal_x: _,
             page_hint: _,
+            viewport_height: _,
             registry: _,
             author: _,
             initials: _,

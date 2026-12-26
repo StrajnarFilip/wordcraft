@@ -117,6 +117,7 @@ impl Session {
             find,
             goal_x,
             page_hint,
+            viewport_height: None,
             registry,
             author: "WordCraft User".into(),
             initials: String::new(),

@@ -481,8 +481,10 @@ fn page(s: &mut Session, v: &Value, dir: i32) -> CmdResult {
         let Some(c) = l.caret_on(&at, s.page_hint) else { return sel_result(s) };
         let page_h = l.pages.get(c.page).map_or(0.0, |p| p.h);
         // Keep one line of overlap so the next screen includes the last line of this one.
-        let step =
-            p::f32(v, "viewportHeight").filter(|&height| height > 0.0).map_or_else(|| page_step(s, &at), |height| (height - c.height).max(1.0));
+        let step = p::f32(v, "viewportHeight")
+            .or(s.viewport_height)
+            .filter(|height| height.is_finite() && *height > 0.0)
+            .map_or_else(|| page_step(s, &at), |height| (height - c.height).max(1.0));
         let y = (c.top + 1.0 + dir as f32 * step).min(page_h).max(0.0);
         let to = l.line_toward(&at, s.page_hint, c.x, y, dir).unwrap_or(from);
         apply(s, to, ext);

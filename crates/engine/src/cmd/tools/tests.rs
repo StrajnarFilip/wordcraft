@@ -2475,6 +2475,26 @@ fn compare_inserted_table_cell_paragraph_mark_drops_a_foreign_del() {
 }
 
 #[test]
+fn recorded_page_down_uses_the_playback_viewport() {
+    let text = (0..100).map(|i| format!("Line {i}")).collect::<Vec<_>>().join("\n");
+    let mut s = Session::new(Document::from_text(&text));
+    s.run("view.webLayout", &json!({})).unwrap();
+    s.run("caret.docStart", &json!({})).unwrap();
+    s.viewport_height = Some(120.0);
+    s.run("tools.recordMacro", &json!({"name":"step"})).unwrap();
+    s.run("caret.pageDown", &json!({})).unwrap();
+    s.run("tools.recordMacro", &json!({})).unwrap();
+    let first = s.sel.focus.clone();
+    s.run("caret.docStart", &json!({})).unwrap();
+    s.viewport_height = Some(360.0);
+    s.run("tools.macros", &json!({"run":"step"})).unwrap();
+    assert!(s.sel.focus > first);
+    s.run("caret.docStart", &json!({})).unwrap();
+    s.run("caret.pageDown", &json!({"viewportHeight":120.0})).unwrap();
+    assert_eq!(s.sel.focus, first, "explicit heights still win");
+}
+
+#[test]
 fn macros_record_and_run() {
     let mut s = Session::new(Document::new());
     s.run("tools.recordMacro", &json!({"name": "hi"})).unwrap();
