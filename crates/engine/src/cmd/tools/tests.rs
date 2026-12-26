@@ -2492,6 +2492,12 @@ fn recorded_page_down_uses_the_playback_viewport() {
     s.run("caret.docStart", &json!({})).unwrap();
     s.run("caret.pageDown", &json!({"viewportHeight":120.0})).unwrap();
     assert_eq!(s.sel.focus, first, "explicit heights still win");
+    s.viewport_height = Some(120.0);
+    for invalid in [0.0, -1.0] {
+        s.run("caret.docStart", &json!({})).unwrap();
+        s.run("caret.pageDown", &json!({"viewportHeight":invalid})).unwrap();
+        assert_eq!(s.sel.focus, first, "invalid height {invalid} falls back to the window");
+    }
 }
 
 #[test]
